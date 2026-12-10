@@ -568,7 +568,11 @@ class AccountBatchPaymentInherit(models.Model):
     analytics_plans_batch_id = fields.Many2one('account.analytic.plan', string='Analytics Plan')
 
     ## ADDED BY KAJAL
-    amt_total_value = fields.Float(string='Total Amount')
+    amt_total_value = fields.Float(
+        string='Total Amount',
+        compute='_compute_amt_total_value',
+        store=True,
+    )
     approved_date = fields.Datetime(string='Approved Date')
     is_amt_bool = fields.Boolean(
         string="Custom Boolean", default=False,
@@ -577,13 +581,13 @@ class AccountBatchPaymentInherit(models.Model):
     prioritys = fields.Boolean()
 
     def write(self, vals):
-        if self.payment_ids:
-            data = self.payment_ids[0]
-            value = data.analytics_account_id.id
-            vals.update({'analytics_account_id': value})
-        else:
-            pass
         res = super(AccountBatchPaymentInherit, self).write(vals)
+        if 'analytics_account_id' not in vals:
+            for batch in self:
+                if batch.payment_ids and ('payment_ids' in vals or not batch.analytics_account_id):
+                    first_account_id = batch.payment_ids[0].analytics_account_id.id or False
+                    if batch.analytics_account_id.id != first_account_id:
+                        batch.analytics_account_id = first_account_id
         return res
 
     @api.onchange('payment_ids')
@@ -601,13 +605,14 @@ class AccountBatchPaymentInherit(models.Model):
                 continue
 
     @api.depends('amount')
+    def _compute_amt_total_value(self):
+        for rec in self:
+            rec.amt_total_value = rec.amount or 0.0
+
+    @api.depends('amount')
     def _compute_is_amt(self):
         for rec in self:
             rec.is_amt_bool = True
-            if rec.amount:
-                rec.amt_total_value = rec.amount
-            else:
-                rec.amt_total_value = 0.0
 
     ##
 
