@@ -54,6 +54,10 @@
                 <attribute name="options">{'numeric': true}</attribute>
             </xpath>
 
+            <xpath expr="//list/field[@name='invoice_date_due']" position="after">
+                <field name="attachment_ids" widget="many2many_binary" optional="hide"/>
+            </xpath>
+
         </field>
     </record>
     <record id="action_tcs_details_repor_inherit" model="ir.ui.view">
